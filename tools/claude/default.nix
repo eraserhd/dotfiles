@@ -3,7 +3,6 @@
 with lib;
 let
   cfg = config.local.claudeDesktop;
-  pocockSkill = path: "${mattpocock-skills}/skills/${path}";
 in {
   options = {
     local.claudeDesktop.enable = mkEnableOption "Claude Desktop";
@@ -33,15 +32,7 @@ in {
             "Bash(gh pr close *)"
           ];
         };
-        skills = {
-          grill-me = pocockSkill "productivity/grill-me";
-          improve-codebase-architecture = pocockSkill "engineering/improve-codebase-architecture";
-
-          # Called by the two above.
-          codebase-design = pocockSkill "engineering/codebase-design";
-          domain-modeling = pocockSkill "engineering/domain-modeling";
-          grilling = pocockSkill "productivity/grilling";
-        };
+        plugins.mattpocock-skills = mattpocock-skills;
       };
     }
     (mkIf cfg.enable {
