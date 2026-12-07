@@ -12,7 +12,8 @@ Nix is installed.  Use it to access programs that aren't in your environment.
 
 Clone new repositories into ~/src/<host>/<owner>/<repo>, e.g.
 ~/src/github.com/eraserhd/dotfiles.  Public repos can be forked into my
-personal github.com/eraserhd account to make PRs.
+personal github.com/eraserhd account to make PRs.  Ask to resolve the status
+of <repo> to reuse it instead of starting a new worktree unless I am afk.
 
 `cd $D; 9 plumb URL[:LINE[:COLUMN]]` opens URL the way I want to see it in my
 browser or editor.  URL may be fully qualified, an absolute path, or path
