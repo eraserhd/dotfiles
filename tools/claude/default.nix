@@ -29,7 +29,7 @@ in {
           permissions.allow = [
             "Bash(show-pr *)"
             "Bash(9 plumb *)"
-            "Bash(gh pr close *)"
+            "Bash(gh pr *)"
           ];
         };
         plugins.mattpocock-skills = mattpocock-skills;
