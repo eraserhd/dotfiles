@@ -10,7 +10,7 @@ description: Jason's 3D printer, slicer, and part-design conventions. Use when d
 `taz5`: a heavily modified LulzBot TAZ 5 (Jason calls it a "TAZ 5.760417" or
 so), running Klipper, Moonraker, and Mainsail.
 
-- **Head**: Dual Extruder v3.1.  Nozzle 1 (left) usually holds PLA, nozzle 2
+- **Head**: Dual Extruder v3.1, for 2.85 mm filament.  Nozzle 1 (left) usually holds PLA, nozzle 2
   (right) PETG.  Jason swaps filament only when a print needs it, so pick the
   nozzle by material.
 - **X axis**: a custom linear rail.
@@ -62,8 +62,9 @@ are disabled and unreliable; ignore them.
 1. **Heat the bed** as soon as a print is on the way; the glass has a lot of
    thermal mass.  `SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=<°C>`; PETG
    is 85.
-2. Slice and upload.  Compare the G-code's filament estimate
-   (`; filament used [g]`) with the roll's `remaining`, and warn when it's close.
+2. Slice and upload.  Compare the G-code's per-extruder filament estimate
+   (`; filament used [mm]`) with the roll's `remaining`, and warn when it's
+   close.  Jason estimates a nearly empty roll by counting wraps on the core.
 3. **Check the prep.**  If the bed is ready, the plate side matches the
    material, and the last job used the same nozzle, skip to step 4.  Otherwise
    hand off to Jason, naming what's needed: clear the last part, flip the plate,
