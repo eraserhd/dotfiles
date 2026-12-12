@@ -1,0 +1,96 @@
+---
+name: 3d-printing
+description: Jason's 3D printer, slicer, and part-design conventions. Use when designing a part to print (router templates, press fits, OpenSCAD), slicing, or operating the printer (heating, uploading, starting a print).
+---
+
+# 3D printing
+
+## Printer
+
+`taz5`: a heavily modified LulzBot TAZ 5 (Jason calls it a "TAZ 5.760417" or
+so), running Klipper, Moonraker, and Mainsail.
+
+- **Head**: Dual Extruder v3.1.  Nozzle 1 (left) usually holds PLA, nozzle 2
+  (right) PETG.  Jason swaps filament only when a print needs it, so pick the
+  nozzle by material.
+- **X axis**: a custom linear rail.
+- **Bed**: glass with a magnetic sheet and a removable steel plate: smooth side
+  for PETG, textured side for PLA.
+- **Docs**: LulzBot publishes schematics and drawings at https://devel.lulzbot.com,
+  though they can take digging to find.
+- **Klipper config** and the custom X axis live in `taz5/` of
+  `onealexharms/physical_objects`.
+
+Moonraker is at http://192.168.1.84, no auth from the LAN.  The hostname doesn't
+resolve; use the IP.
+
+- Query state: `curl -s 'http://192.168.1.84/printer/objects/query?print_stats&heater_bed&extruder&extruder1'`
+- Run G-code: `curl -s -X POST 'http://192.168.1.84/printer/gcode/script?script=<url-encoded G-code>'`
+- Upload: `curl -s -F 'file=@part.gcode' http://192.168.1.84/server/files/upload`
+- Start: `curl -s -X POST 'http://192.168.1.84/printer/print/start?filename=part.gcode'`
+
+## Starting a print
+
+1. **Heat the bed** as soon as a print is on the way; the glass has a lot of
+   thermal mass.  `SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=<°C>`; PETG
+   is 85.
+2. Slice and upload.
+3. **Hand off the prep** to Jason, naming the plate side the material needs: he
+   flips the plate if needed, wipes it with alcohol, clears the last part, and
+   clips hardened curlies off both nozzles.  The curlies matter most when this
+   print uses a different nozzle than the last one: the idle nozzle's curly can
+   drag the first layer off the bed.  The last job is `print_stats.filename`;
+   its `START_PRINT` line shows which nozzle it used.
+4. **Start** once Jason says the bed is ready and the bed has held its target
+   temperature for three minutes, so the glass is heat-soaked.  Watch for a
+   minute after starting: the used nozzle should start heating.
+
+## Slicing
+
+PrusaSlicer, with user presets in `~/.config/PrusaSlicer`: printer `Taz5`,
+print `Taz5`, and filaments named `Taz5 - <material>`.  The GUI's workspace is
+disposable; slicing from the CLI is simplest.
+
+Each nozzle gets a filament preset, and the unused nozzle must get
+`Taz5 - NONE`: the Klipper `START_PRINT` macro skips any nozzle whose first-layer
+temperature is 0.  The `Taz5` print preset prints everything with extruder 1, so
+point perimeters and infill at the loaded nozzle.  For PETG:
+
+```sh
+prusa-slicer --export-gcode \
+  --printer-profile Taz5 --print-profile Taz5 \
+  --material-profile "Taz5 - NONE;Taz5 - Polymaker PolyLite PETg" \
+  --perimeter-extruder 2 --infill-extruder 2 --solid-infill-extruder 2 \
+  --layer-height 0.2 --first-layer-height 0.2 \
+  -o part.gcode part.stl
+```
+
+Check the result: `grep -E '^(START_PRINT|T[0-9])' part.gcode` should show only
+the loaded nozzle in use.
+
+**Layer height** is 0.2 mm, first layer included, for anything dimensional.  The
+preset's 0.35/0.3 mm quantizes heights badly: printed heights land on layer
+boundaries, so a thickness that matters should be a multiple of the layer height.
+
+## Designing parts
+
+OpenSCAD.  Printed holes come out about 0.1–0.2 mm undersize.
+
+- **Router templates** default to 6 mm thick, with a 0.5 mm 45° chamfer on the
+  bed-side edges the bushing rides, to absorb elephant's foot.  Use `$fn = 360`
+  on curved edges so the bushing doesn't feel facets, and print with 4 perimeters.
+  Jason's trim router is a Makita with a 1/4" collet; his smallest guide bushing
+  is 5/16" OD (slightly out of round).
+- **Press fits**: model the hole at the pin's nominal diameter (the undersize
+  gives the interference), with a 0.5 mm lead-in chamfer at both ends.
+- **Overhangs** that print upside-down get a 45° slope instead of supports.
+
+## Repos
+
+Under `~/src/github.com/`:
+
+- `eraserhd/gridfinity-stuff`: Gridfinity bins, organizers, and router templates.
+- `onealexharms/physical_objects`: assorted models, plus the `taz5/` printer
+  config above.
+- `eraserhd/kb`: Jason's custom Dactyl Manuform keyboard model, and soldering
+  iron models.
