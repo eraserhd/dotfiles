@@ -29,21 +29,51 @@ resolve; use the IP.
 - Upload: `curl -s -F 'file=@part.gcode' http://192.168.1.84/server/files/upload`
 - Start: `curl -s -X POST 'http://192.168.1.84/printer/print/start?filename=part.gcode'`
 
+## Printer state
+
+Jason often asks for a print over remote control, away from the printer, so
+what's loaded and whether the bed is ready live in Moonraker's database,
+namespace `3d-printing`.  Read it all with
+`curl -s 'http://192.168.1.84/server/database/item?namespace=3d-printing'`;
+write a key by POSTing JSON to `/server/database/item`:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' \
+  http://192.168.1.84/server/database/item \
+  -d '{"namespace":"3d-printing","key":"bed","value":{"plate_side":"smooth","ready_after_job":"00016D"}}'
+```
+
+- **`filament`**: `{"T0": {...}, "T1": {...}}`, each with `preset` (the
+  PrusaSlicer filament preset), `color`, and `remaining` (Jason's words, e.g.
+  "almost empty 1 kg roll").  Update it whenever Jason mentions a swap or a
+  roll running low.  Treat it as a strong hint: if a print needs a material
+  that isn't recorded, ask.
+- **`bed`**: `plate_side` (`smooth` or `textured`), and `ready_after_job`, the
+  newest `job_id` from `/server/history/list?limit=1` at the moment Jason said
+  the bed was cleared and wiped.  The bed is ready only while that is still the
+  newest job, so any print, from any computer, invalidates it.
+
+Which nozzle printed last comes from the last job's `START_PRINT` line
+(`print_stats.filename`), not from the database.  The filament runout sensors
+are disabled and unreliable; ignore them.
+
 ## Starting a print
 
 1. **Heat the bed** as soon as a print is on the way; the glass has a lot of
    thermal mass.  `SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=<°C>`; PETG
    is 85.
-2. Slice and upload.
-3. **Hand off the prep** to Jason, naming the plate side the material needs: he
-   flips the plate if needed, wipes it with alcohol, clears the last part, and
-   clips hardened curlies off both nozzles.  The curlies matter most when this
-   print uses a different nozzle than the last one: the idle nozzle's curly can
-   drag the first layer off the bed.  The last job is `print_stats.filename`;
-   its `START_PRINT` line shows which nozzle it used.
-4. **Start** once Jason says the bed is ready and the bed has held its target
-   temperature for three minutes, so the glass is heat-soaked.  Watch for a
-   minute after starting: the used nozzle should start heating.
+2. Slice and upload.  Compare the G-code's filament estimate
+   (`; filament used [g]`) with the roll's `remaining`, and warn when it's close.
+3. **Check the prep.**  If the bed is ready, the plate side matches the
+   material, and the last job used the same nozzle, skip to step 4.  Otherwise
+   hand off to Jason, naming what's needed: clear the last part, flip the plate,
+   wipe it with alcohol, and clip hardened curlies off both nozzles.  Curlies
+   matter most when this print uses a different nozzle than the last one: the
+   idle nozzle's curly can drag the first layer off the bed.  When he says it's
+   done, record `bed`.
+4. **Start** once the bed has held its target temperature for three minutes,
+   so the glass is heat-soaked.  Watch for a minute after starting: the used
+   nozzle should start heating.
 
 ## Slicing
 
