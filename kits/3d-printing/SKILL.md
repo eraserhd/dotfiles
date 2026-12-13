@@ -119,7 +119,7 @@ OpenSCAD.  Printed holes come out about 0.1–0.2 mm undersize.
   gives the interference), with a 0.5 mm lead-in chamfer at both ends.
 - **Overhangs** that print upside-down get a 45° slope instead of supports.
 - **Bandsaw throat inserts** (`onealexharms/physical_objects/bandsaw/insert.scad`)
-  print at 100% infill.  The bandsaw runs a Timberwolf 1/4" blade, 3 or 4 TPI.
+  print in PETG at 100% infill; PLA can shatter if the blade catches it.  The bandsaw runs a Timberwolf 1/4" blade, 3 or 4 TPI.
 
 ## Repos
 
