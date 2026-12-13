@@ -99,6 +99,9 @@ prusa-slicer --export-gcode \
 Check the result: `grep -E '^(START_PRINT|T[0-9])' part.gcode` should show only
 the loaded nozzle in use.
 
+**Solid parts** (`--fill-density 100%`) also need `--fill-pattern rectilinear`;
+the preset's pattern refuses 100%.
+
 **Layer height** is 0.2 mm, first layer included, for anything dimensional.  The
 preset's 0.35/0.3 mm quantizes heights badly: printed heights land on layer
 boundaries, so a thickness that matters should be a multiple of the layer height.
@@ -115,6 +118,8 @@ OpenSCAD.  Printed holes come out about 0.1–0.2 mm undersize.
 - **Press fits**: model the hole at the pin's nominal diameter (the undersize
   gives the interference), with a 0.5 mm lead-in chamfer at both ends.
 - **Overhangs** that print upside-down get a 45° slope instead of supports.
+- **Bandsaw throat inserts** (`onealexharms/physical_objects/bandsaw/insert.scad`)
+  print at 100% infill.  The bandsaw runs a Timberwolf 1/4" blade, 3 or 4 TPI.
 
 ## Repos
 
