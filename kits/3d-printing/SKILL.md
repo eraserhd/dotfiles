@@ -92,7 +92,6 @@ prusa-slicer --export-gcode \
   --printer-profile Taz5 --print-profile Taz5 \
   --material-profile "Taz5 - NONE;Taz5 - Polymaker PolyLite PETg" \
   --perimeter-extruder 2 --infill-extruder 2 --solid-infill-extruder 2 \
-  --layer-height 0.2 --first-layer-height 0.2 \
   -o part.gcode part.stl
 ```
 
@@ -102,9 +101,14 @@ the loaded nozzle in use.
 **Solid parts** (`--fill-density 100%`) also need `--fill-pattern rectilinear`;
 the preset's pattern refuses 100%.
 
-**Layer height** is 0.2 mm, first layer included, for anything dimensional.  The
-preset's 0.35/0.3 mm quantizes heights badly: printed heights land on layer
-boundaries, so a thickness that matters should be a multiple of the layer height.
+**Layer height**: use the preset's 0.35 mm first layer and 0.3 mm layers; the
+printer's first layer is tuned for 0.35, and the 0.5 mm nozzle sticks poorly at
+0.2.  Override only when the part needs it:
+
+- **Tight height tolerances**: printed heights land on layer boundaries.  The
+  bin-bottom router templates use 0.2 mm, first layer included, because their
+  thickness sets the cut depth.
+- **Fine organic detail**: thinner layers above a 0.35 mm first layer.
 
 ## Designing parts
 
