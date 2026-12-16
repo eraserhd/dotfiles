@@ -33,6 +33,13 @@ in {
       age.secrets."private.sh" = {
         file = ./private.sh.age;
       };
+      # Only `timeout`; all of coreutils would shadow macOS's BSD tools.
+      home.packages = [
+        (pkgs.runCommand "timeout" {} ''
+          mkdir -p $out/bin
+          ln -s ${pkgs.coreutils}/bin/timeout $out/bin/timeout
+        '')
+      ];
     };
     environment.interactiveShellInit = ''
       :r() {
