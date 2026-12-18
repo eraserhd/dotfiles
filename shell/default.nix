@@ -62,6 +62,7 @@ in {
         unset __NIX_DARWIN_SET_ENVIRONMENT_DONE __NIXOS_SET_ENVIRONMENT_DONE
         unset __ETC_BASHRC_SOURCED __ETC_PROFILE_SOURCED __ETC_PROFILE_DONE
         unset __ETC_ZSHENV_SOURCED __ETC_ZSHRC_SOURCED
+        unset __HM_SESS_VARS_SOURCED
         exec '${pkgs.zsh}${pkgs.zsh.shellPath}' -l
       }
 
