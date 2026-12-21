@@ -28,6 +28,13 @@ resolve; use the IP.
 - Run G-code: `curl -s -X POST 'http://192.168.1.84/printer/gcode/script?script=<url-encoded G-code>'`
 - Upload: `curl -s -F 'file=@part.gcode' http://192.168.1.84/server/files/upload`
 - Start: `curl -s -X POST 'http://192.168.1.84/printer/print/start?filename=part.gcode'`
+- Look: `curl -s -o bed.jpg 'http://192.168.1.84/webcam/?action=snapshot'`, then
+  read the image.  The webcam hangs face down from the frame over the X axis,
+  so the picture is rotated 180°: picture left is +X, picture top is -Y.
+
+The Pi is reachable as `ssh pi@192.168.1.84`.  Config lives in
+`~/printer_data/config`; `printer.cfg` and `crowsnest.conf` are kept in sync
+with `taz5/` of `onealexharms/physical_objects`.
 
 ## Printer state
 
@@ -74,7 +81,8 @@ are disabled and unreliable; ignore them.
    done, record `bed`.
 4. **Start** once the bed has held its target temperature for three minutes,
    so the glass is heat-soaked.  Watch for a minute after starting: the used
-   nozzle should start heating.
+   nozzle should start heating.  Take a snapshot once the first layer is down
+   and tell Jason how it looks.
 
 ## Slicing
 
