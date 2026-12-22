@@ -1,21 +1,14 @@
 #!/usr/bin/env bb
-;; show-pr [PR]: a pull request as plain text, to read and to annotate.
+;; show-pr [PR]: a pull request as text, to read and to annotate.
 ;;
 ;; PR is a URL, a number or a branch, or omitted for the current branch's.
 ;; `show-pr --kakoune-config` prints Kakoune commands which highlight what is
 ;; described here, for the `diff` filetype.
 ;;
-;; The text is `gh pr view`, its comments, a diffstat, then the diff, with
-;; review threads after the diff line they are on:
-;;
-;;   #show-pr 1 <url>
-;;   #section view | comments | diffstat | diff | unplaced
-;;
-;; The view is `gh pr view`, and the comments are `gh pr view --comments`,
-;; which are left out if there are none.  Their Markdown is rendered by glow,
-;; wrapped at 78 columns, in ANSI colors.  They and the diffstat are indented
-;; four spaces, so that diff highlighting leaves them alone.  Review threads are lines starting with #, which no diff
-;; line does:
+;; The text is the title, URL and author, the description, the comments and
+;; reviews, a diffstat, then the diff, with review threads after the diff line
+;; they are on.  Markdown is rendered by glow, wrapped at 78 columns, in ANSI
+;; colors.  Review threads are lines starting with #, which no diff line does:
 ;;
 ;;   #thread id=<id> status=open|resolved [resolved_by=<login>] [outdated=yes]
 ;;       side=LEFT|RIGHT [line=<n>] [start_line=<n>] [original_line=<n>] path=<path>
@@ -23,21 +16,19 @@
 ;;   # <body line>                                (a bare # for a blank one)
 ;;
 ;; (The #thread header is one line.)  Threads which have no line in the diff,
-;; as outdated ones do not, are in the `unplaced` section.  Lines starting with
-;; "> " are for the reader's own feedback: after a thread, a reply to it, and
-;; after any other diff line, a new thread on that line.
+;; as outdated ones do not, follow an #unplaced line at the end.  Lines
+;; starting with "> " are for the reader's own feedback: after a thread, a
+;; reply to it, and after any other diff line, a new thread on that line.
 (ns show-pr
   (:require [babashka.process :as p]
             [cheshire.core :as json]
             [clojure.string :as str]))
 
-(def format-version 1)
-
 (def usage "usage: show-pr [PR | --kakoune-config]")
 
 (def kakoune-config
   (str "add-highlighter shared/diff/show-pr-markers regex "
-       "'^#(show-pr|section|thread|comment) [^\\n]*' 0:keyword\n"
+       "'^#(thread|comment|unplaced)\\b[^\\n]*' 0:keyword\n"
        "add-highlighter shared/diff/show-pr-resolved regex "
        "'^#thread [^\\n]* status=resolved[^\\n]*' 0:comment\n"))
 
@@ -220,37 +211,12 @@
 
 ;; Markdown
 
-(defn- segments
-  "Lines of gh's plain text, split on its -- lines."
-  [lines]
-  (reduce (fn [segs line]
-            (if (= "--" line)
-              (conj segs [])
-              (update-last segs conj line)))
-          [[]]
-          lines))
-
-(defn- fields? [lines]
-  (and (seq lines) (every? #(re-matches #"[\w-]+:\t.*" %) lines)))
-
-(defn render-markdown
-  "gh's plain text, with each Markdown body replaced by (render markdown), a
-  seq of lines.  Fields stay as they are."
-  [render text]
-  (->> (segments (str/split-lines text))
-       ;; A -- line inside a body split it.
-       (reduce (fn [acc seg]
-                 (if (and (seq acc) (not (fields? seg)) (not (:fields? (peek acc))))
-                   (update-last acc update :lines #(into (conj % "--") seg))
-                   (conj acc {:fields? (fields? seg) :lines seg})))
-               [])
-       (map (fn [{:keys [fields? lines]}]
-              (if (or fields? (every? str/blank? lines))
-                lines
-                (render (str/join "\n" lines)))))
-       (interpose ["--"])
-       (apply concat)
-       (str/join "\n")))
+(defn- trim-blank-lines [lines]
+  (->> lines
+       (drop-while str/blank?)
+       reverse
+       (drop-while str/blank?)
+       reverse))
 
 (defn- visible [line]
   (-> line
@@ -270,34 +236,54 @@
   (let [{:keys [exit out err]} (p/shell {:in markdown :out :string :err :string :continue true}
                                         "glow" "--style" "dark" "--width" "78" "-")]
     (if (zero? exit)
-      (map unpad (str/split-lines out))
+      (trim-blank-lines (map unpad (str/split-lines out)))
       (do (binding [*out* *err*] (print err) (flush))
           (str/split-lines markdown)))))
 
 ;; The text
 
-(defn- indent [lines]
-  (->> lines
-       reverse
-       (drop-while str/blank?)
-       reverse
-       (map #(if (str/blank? %) "" (str "    " %)))))
+(defn- by [{:keys [login name]}]
+  (if (str/blank? name) login (str login " (" name ")")))
 
-(defn render [{:keys [url view comments diff threads]}]
+(defn- review-verb [state]
+  (case state
+    "APPROVED" "approved"
+    "CHANGES_REQUESTED" "requested changes"
+    "DISMISSED" "reviewed, since dismissed"
+    "reviewed"))
+
+(defn conversation
+  "The pull request's comments and reviews, oldest first, leaving out reviews
+  which are only their threads, and ones not submitted yet."
+  [{:keys [comments reviews]}]
+  (->> (concat
+        (for [{:keys [author createdAt body]} comments]
+          {:author (:login author) :verb "commented" :at createdAt :body body})
+        (for [{:keys [author state submittedAt body]} reviews
+              :when (not= "PENDING" state)
+              :when (not (and (= "COMMENTED" state) (str/blank? body)))]
+          {:author (:login author) :verb (review-verb state) :at submittedAt :body body}))
+       (sort-by :at)))
+
+(defn render
+  "The text for a pull request, as gh pr view --json gives it, with its diff
+  and review threads.  markdown turns Markdown into lines."
+  [{:keys [pr diff threads markdown] :or {markdown str/split-lines}}]
   (let [entries (classify-diff (str/split-lines diff))
-        {:keys [lines unplaced]} (annotate entries (sort-by started-at threads))]
+        {:keys [lines unplaced]} (annotate entries (sort-by started-at threads))
+        rendered (fn [md] (when-not (str/blank? md) (cons "" (markdown md))))]
     (str (str/join "\n"
-                   (concat [(str "#show-pr " format-version " " url)
-                            "#section view"]
-                           (indent (str/split-lines view))
-                           (when-not (str/blank? comments)
-                             (cons "#section comments" (indent (str/split-lines comments))))
-                           ["#section diffstat"]
-                           (indent (render-diffstat (diffstat-files entries)))
-                           ["#section diff"]
+                   (concat [(:title pr) (:url pr) (by (:author pr))]
+                           (rendered (:body pr))
+                           (mapcat (fn [{:keys [author verb body]}]
+                                     (concat ["" (str author " " verb)] (rendered body)))
+                                   (conversation pr))
+                           [""]
+                           (render-diffstat (diffstat-files entries))
+                           [""]
                            lines
                            (when (seq unplaced)
-                             (cons "#section unplaced" (mapcat thread-lines unplaced)))))
+                             (cons "#unplaced" (mapcat thread-lines unplaced)))))
          "\n")))
 
 ;; Talking to GitHub
@@ -365,12 +351,12 @@
     (contains? #{"-h" "--help"} (first args)) (println usage)
     (> (count args) 1) (die usage)
     :else (let [pr (resolve-pr (first args))
-                view (future (render-markdown glow (gh "pr" "view" (:url pr))))
-                comments (future (render-markdown glow (gh "pr" "view" (:url pr) "--comments")))
+                view (future (json/parse-string
+                              (gh "pr" "view" (:url pr) "--json" "title,url,author,body,comments,reviews")
+                              true))
                 diff (future (gh "pr" "diff" (:url pr) "--color=never"))
                 threads (future (fetch-threads pr))]
-            (print (render {:url (:url pr) :view @view :comments @comments
-                            :diff @diff :threads @threads}))))
+            (print (render {:pr @view :diff @diff :threads @threads :markdown glow}))))
   (flush))
 
 (when (= *file* (System/getProperty "babashka.file"))

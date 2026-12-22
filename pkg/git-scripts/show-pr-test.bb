@@ -38,12 +38,15 @@
 
 (defn- render-with [more & threads]
   (str/split-lines
-   (sp/render (merge {:url "https://git.example/o/r/pull/7"
-                      :view "title:\tFix it\nstate:\tOPEN\n\n- a bullet\n"
-                      :comments ""
-                      :diff diff
-                      :threads threads}
-                     more))))
+   (sp/render {:pr (merge {:title "Fix it"
+                           :url "https://git.example/o/r/pull/7"
+                           :author {:login "ann" :name "Ann Example"}
+                           :body "- a bullet\n"
+                           :comments []
+                           :reviews []}
+                          more)
+               :diff diff
+               :threads threads})))
 
 (defn- render [& threads]
   (apply render-with {} threads))
@@ -99,19 +102,19 @@
 (deftest outdated-threads-are-unplaced-and-say-where-they-were
   (let [out (render (assoc (t "T1" "lib/old.ex" "RIGHT" nil (c 1 "ann" "gone"))
                            :outdated? true :original-line 33))]
-    (is (= ["#section unplaced"
+    (is (= ["#unplaced"
             "#thread id=T1 status=open outdated=yes side=RIGHT original_line=33 path=lib/old.ex"
             "#comment id=1 author=ann at=2026-11-01T12:00:00Z"
             "# gone"]
            (take-last 4 out)))
-    (is (not-any? #(str/starts-with? % "#thread") (take-while #(not= "#section unplaced" %) out)))))
+    (is (not-any? #(str/starts-with? % "#thread") (take-while #(not= "#unplaced" %) out)))))
 
 (deftest threads-whose-line-is-not-in-the-diff-are-unplaced
-  (is (some #{"#section unplaced"}
+  (is (some #{"#unplaced"}
             (render (t "T1" "lib/a.ex" "RIGHT" 99 (c 1 "ann" "x"))))))
 
-(deftest no-unplaced-section-when-all-threads-are-placed
-  (is (not-any? #{"#section unplaced"}
+(deftest no-unplaced-line-when-all-threads-are-placed
+  (is (not-any? #{"#unplaced"}
                 (render (t "T1" "lib/a.ex" "RIGHT" 2 (c 1 "ann" "x"))))))
 
 (deftest comment-bodies-cannot-be-taken-for-markers
@@ -127,18 +130,13 @@
          (take 3 (after (render (t "T1" "lib/a.ex" "RIGHT" 2 (c 1 "ann" "one\r\n\r\ntwo\r\n\r\n")))
                         "#comment id=1 author=ann at=2026-11-01T12:00:00Z")))))
 
-(deftest the-view-and-diffstat-are-indented-so-diff-colors-miss-them
-  (let [out (render)
-        view (take-while #(not= "#section diffstat" %) (after out "#section view"))
-        stat (take-while #(not= "#section diff" %) (after out "#section diffstat"))]
-    (is (= ["    title:\tFix it" "    state:\tOPEN" "" "    - a bullet"] view))
-    (is (every? #(or (= "" %) (str/starts-with? % "    ")) (concat view stat)))))
-
 (deftest the-diffstat-counts-added-and-deleted-lines-per-file
-  (is (= ["    lib/a.ex  | 3 ++-"
-          "    README.md | 2 ++"
-          "    2 files changed, 4 insertions(+), 1 deletion(-)"]
-         (take-while #(not= "#section diff" %) (after (render) "#section diffstat")))))
+  (is (= ["lib/a.ex  | 3 ++-"
+          "README.md | 2 ++"
+          "2 files changed, 4 insertions(+), 1 deletion(-)"
+          ""
+          "diff --git a/lib/a.ex b/lib/a.ex"]
+         (take 5 (drop-while #(not= "lib/a.ex  | 3 ++-" %) (render))))))
 
 (deftest binary-files-show-as-bin-in-the-diffstat
   (is (= ["pic.png | Bin" "1 file changed"]
@@ -167,29 +165,40 @@
                                    "--- a/not-a-header" "+++ b/not-a-header"])]
     (is (= [:del :add] (map :kind (take-last 2 entries))))))
 
-(deftest comments-have-their-own-section-between-the-view-and-the-diffstat
-  (let [out (render-with {:comments "author:\tann\n--\nLooks good\n"})]
-    (is (= ["#section view" "#section comments" "#section diffstat" "#section diff"]
-           (filter #(str/starts-with? % "#section") out)))
-    (is (= ["    author:\tann" "    --" "    Looks good"]
-           (take-while #(not= "#section diffstat" %) (after out "#section comments"))))))
+(deftest the-title-url-and-author-come-first-then-the-description
+  (is (= ["Fix it" "https://git.example/o/r/pull/7" "ann (Ann Example)" "" "- a bullet" ""]
+         (take 6 (render)))))
 
-(defn- shout [markdown] [(str/upper-case markdown)])
+(deftest an-author-without-a-name-is-their-login
+  (is (= "bot" (nth (render-with {:author {:login "bot" :name ""}}) 2))))
 
-(deftest markdown-bodies-are-rendered-and-fields-are-not
-  (is (= "title:\tFix it\nlabels:\t\n--\n# WHY\n\nBECAUSE"
-         (sp/render-markdown shout "title:\tFix it\nlabels:\t\n--\n# Why\n\nBecause\n"))))
+(deftest no-blank-gap-for-an-empty-description
+  (is (= ["Fix it" "https://git.example/o/r/pull/7" "ann (Ann Example)" ""]
+         (take 4 (render-with {:body ""})))))
 
-(deftest each-comment-body-is-rendered-on-its-own
-  (is (= "author:\tann\n--\nONE\n--\nauthor:\tbob\n--\nTWO"
-         (sp/render-markdown shout "author:\tann\n--\none\n--\nauthor:\tbob\n--\ntwo\n"))))
+(deftest comments-and-reviews-come-oldest-first-under-who-did-what
+  (let [out (render-with {:comments [{:author {:login "bob"} :createdAt "2026-11-02T00:00:00Z"
+                                      :body "Looks good"}]
+                          :reviews [{:author {:login "cat"} :state "APPROVED"
+                                     :submittedAt "2026-11-03T00:00:00Z" :body ""}
+                                    {:author {:login "dan"} :state "CHANGES_REQUESTED"
+                                     :submittedAt "2026-11-01T00:00:00Z" :body "No"}]})]
+    (is (= ["" "dan requested changes" "" "No"
+            "" "bob commented" "" "Looks good"
+            "" "cat approved" ""]
+           (take 11 (drop 5 out))))))
 
-(deftest a-dash-dash-line-in-markdown-stays-in-its-body
-  (is (= "author:\tann\n--\nABOVE\n--\nBELOW"
-         (sp/render-markdown shout "author:\tann\n--\nabove\n--\nbelow\n"))))
+(deftest reviews-which-are-only-their-threads-are-left-out
+  (is (not-any? #{"eve reviewed"}
+                (render-with {:reviews [{:author {:login "eve"} :state "COMMENTED"
+                                         :submittedAt "2026-11-01T00:00:00Z" :body ""}]}))))
 
-(deftest empty-bodies-are-not-rendered
-  (is (= "author:\tann\n--" (sp/render-markdown (fn [_] ["oops"]) "author:\tann\n--\n\n"))))
+(deftest markdown-is-rendered-by-the-given-function
+  (is (some #{"- A BULLET"}
+            (str/split-lines (sp/render {:pr {:title "t" :url "u" :author {:login "a"}
+                                              :body "- a bullet" :comments [] :reviews []}
+                                         :diff diff
+                                         :markdown (fn [md] [(str/upper-case md)])})))))
 
 (deftest padding-is-trimmed-but-color-codes-stay
   (is (= "  \u001b[1mHi\u001b[m\u001b[38;5;252m\u001b[m\u001b[38;5;252m\u001b[m"
@@ -201,13 +210,6 @@
 (deftest hyperlinks-count-as-text
   (let [line "  \u001b]8;;https://x.y\u0007link\u001b]8;;\u0007"]
     (is (= line (sp/unpad (str line "   "))))))
-
-(deftest the-first-line-says-what-was-formatted
-  (is (= "#show-pr 1 https://git.example/o/r/pull/7" (first (render)))))
-
-(deftest sections-come-in-the-order-view-diffstat-diff
-  (is (= ["#section view" "#section diffstat" "#section diff"]
-         (filter #(str/starts-with? % "#section") (render)))))
 
 (deftest the-kakoune-config-highlights-markers-and-resolved-threads
   (is (str/includes? sp/kakoune-config "add-highlighter shared/diff/show-pr-markers regex"))
