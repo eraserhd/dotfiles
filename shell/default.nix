@@ -35,6 +35,7 @@ in {
       };
       # Only `timeout`; all of coreutils would shadow macOS's BSD tools.
       home.packages = [
+        pkgs.glow
         (pkgs.runCommand "timeout" {} ''
           mkdir -p $out/bin
           ln -s ${pkgs.coreutils}/bin/timeout $out/bin/timeout

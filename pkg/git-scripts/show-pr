@@ -12,7 +12,8 @@
 ;;   #section view | comments | diffstat | diff | unplaced
 ;;
 ;; The view is `gh pr view`, and the comments are `gh pr view --comments`,
-;; which are left out if there are none.  They and the diffstat are indented
+;; which are left out if there are none.  Their Markdown is rendered by glow,
+;; wrapped at 78 columns, in ANSI colors.  They and the diffstat are indented
 ;; four spaces, so that diff highlighting leaves them alone.  Review threads are lines starting with #, which no diff
 ;; line does:
 ;;
@@ -217,6 +218,62 @@
     {:lines lines
      :unplaced (remove (comp placed :id) threads)}))
 
+;; Markdown
+
+(defn- segments
+  "Lines of gh's plain text, split on its -- lines."
+  [lines]
+  (reduce (fn [segs line]
+            (if (= "--" line)
+              (conj segs [])
+              (update-last segs conj line)))
+          [[]]
+          lines))
+
+(defn- fields? [lines]
+  (and (seq lines) (every? #(re-matches #"[\w-]+:\t.*" %) lines)))
+
+(defn render-markdown
+  "gh's plain text, with each Markdown body replaced by (render markdown), a
+  seq of lines.  Fields stay as they are."
+  [render text]
+  (->> (segments (str/split-lines text))
+       ;; A -- line inside a body split it.
+       (reduce (fn [acc seg]
+                 (if (and (seq acc) (not (fields? seg)) (not (:fields? (peek acc))))
+                   (update-last acc update :lines #(into (conj % "--") seg))
+                   (conj acc {:fields? (fields? seg) :lines seg})))
+               [])
+       (map (fn [{:keys [fields? lines]}]
+              (if (or fields? (every? str/blank? lines))
+                lines
+                (render (str/join "\n" lines)))))
+       (interpose ["--"])
+       (apply concat)
+       (str/join "\n")))
+
+(defn- visible [line]
+  (-> line
+      (str/replace #"\e\][^\a]*\a" "")
+      (str/replace #"\e\[[0-9;]*m" "")))
+
+(defn unpad
+  "A line of glow's output without the spaces it pads lines to its width with.
+  Escape codes stay, so colors still end."
+  [line]
+  (if (str/blank? (visible line))
+    ""
+    (let [shorter (str/replace line #" +((?:\e\[[0-9;]*m)*)$" "$1")]
+      (if (= shorter line) line (recur shorter)))))
+
+(defn- glow [markdown]
+  (let [{:keys [exit out err]} (p/shell {:in markdown :out :string :err :string :continue true}
+                                        "glow" "--style" "dark" "--width" "78" "-")]
+    (if (zero? exit)
+      (map unpad (str/split-lines out))
+      (do (binding [*out* *err*] (print err) (flush))
+          (str/split-lines markdown)))))
+
 ;; The text
 
 (defn- indent [lines]
@@ -308,8 +365,8 @@
     (contains? #{"-h" "--help"} (first args)) (println usage)
     (> (count args) 1) (die usage)
     :else (let [pr (resolve-pr (first args))
-                view (future (gh "pr" "view" (:url pr)))
-                comments (future (gh "pr" "view" (:url pr) "--comments"))
+                view (future (render-markdown glow (gh "pr" "view" (:url pr))))
+                comments (future (render-markdown glow (gh "pr" "view" (:url pr) "--comments")))
                 diff (future (gh "pr" "diff" (:url pr) "--color=never"))
                 threads (future (fetch-threads pr))]
             (print (render {:url (:url pr) :view @view :comments @comments

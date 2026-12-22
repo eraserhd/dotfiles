@@ -615,6 +615,12 @@ hook -group show-diff global BufCreate \*show(-\d+)?\* %{
     }
 }
 
+# show-pr renders Markdown in ANSI colors.  Show buffers are scratch, not fifo,
+# so ansi-enable has to wait until the text is in.
+hook -group show-ansi global BufCreate \*show(-\d+)?\* %{
+    hook -once buffer NormalIdle .* ansi-enable
+}
+
 # Jumpclient
 # ‾‾‾‾‾‾‾‾‾‾
 

@@ -174,6 +174,34 @@
     (is (= ["    author:\tann" "    --" "    Looks good"]
            (take-while #(not= "#section diffstat" %) (after out "#section comments"))))))
 
+(defn- shout [markdown] [(str/upper-case markdown)])
+
+(deftest markdown-bodies-are-rendered-and-fields-are-not
+  (is (= "title:\tFix it\nlabels:\t\n--\n# WHY\n\nBECAUSE"
+         (sp/render-markdown shout "title:\tFix it\nlabels:\t\n--\n# Why\n\nBecause\n"))))
+
+(deftest each-comment-body-is-rendered-on-its-own
+  (is (= "author:\tann\n--\nONE\n--\nauthor:\tbob\n--\nTWO"
+         (sp/render-markdown shout "author:\tann\n--\none\n--\nauthor:\tbob\n--\ntwo\n"))))
+
+(deftest a-dash-dash-line-in-markdown-stays-in-its-body
+  (is (= "author:\tann\n--\nABOVE\n--\nBELOW"
+         (sp/render-markdown shout "author:\tann\n--\nabove\n--\nbelow\n"))))
+
+(deftest empty-bodies-are-not-rendered
+  (is (= "author:\tann\n--" (sp/render-markdown (fn [_] ["oops"]) "author:\tann\n--\n\n"))))
+
+(deftest padding-is-trimmed-but-color-codes-stay
+  (is (= "  \u001b[1mHi\u001b[m\u001b[38;5;252m\u001b[m\u001b[38;5;252m\u001b[m"
+         (sp/unpad "  \u001b[1mHi\u001b[m\u001b[38;5;252m \u001b[m\u001b[38;5;252m \u001b[m"))))
+
+(deftest lines-of-only-padding-become-empty
+  (is (= "" (sp/unpad "  \u001b[38;5;252m\u001b[m\u001b[38;5;252m \u001b[m"))))
+
+(deftest hyperlinks-count-as-text
+  (let [line "  \u001b]8;;https://x.y\u0007link\u001b]8;;\u0007"]
+    (is (= line (sp/unpad (str line "   "))))))
+
 (deftest the-first-line-says-what-was-formatted
   (is (= "#show-pr 1 https://git.example/o/r/pull/7" (first (render)))))
 
