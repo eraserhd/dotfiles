@@ -22,8 +22,10 @@ relative to $D.  Choose $D to make links in the content resolve.
 `cd $D; 9 plumb -i` reads stdin into a Kakoune scratch buffer.  It is my
 preferred method of reviewing diffs.
 
-Use `cd $D; show-pr $PR |9 plumb -i` to show a github PR.  This shows
-description, comments, diff, and code comments.
+Use `cd $D; show-pr $PR |9 plumb -i -a 'name=*HOST/OWNER/REPO#NUMBER*'` to
+show a github PR, e.g. `name=*github.com/eraserhd/dotfiles#12*`.  This shows
+description, comments, diff, and code comments.  Showing it again replaces
+its buffer.
 
 Flashcards are stored in Anki's "Default" deck.  Access with AnkiConnect.
 Start Anki if necessary.
