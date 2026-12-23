@@ -23,6 +23,10 @@ in {
         settings = {
           theme = "dark";
           autoUpdatesChannel = "stable";
+          statusLine = {
+            type = "command";
+            command = "${pkgs.jq}/bin/jq -r -f ${./statusline.jq}";
+          };
           # Commands are written for bash's word splitting, not zsh's.
           env.CLAUDE_CODE_SHELL = "${pkgs.bashInteractive}/bin/bash";
           # `show-pr $PR |9 plumb -i`, which is checked a command at a time.
