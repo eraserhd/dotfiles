@@ -12,7 +12,8 @@ so), running Klipper, Moonraker, and Mainsail.
 
 - **Head**: Dual Extruder v3.1, for 2.85 mm filament.  Nozzle 1 (left) usually holds PLA, nozzle 2
   (right) PETG.  Jason swaps filament only when a print needs it, so pick the
-  nozzle by material.
+  nozzle by material.  Never ABS or ASA: the fumes give Alex headaches.  Use
+  PETG where a part calls for them.
 - **X axis**: a custom linear rail.
 - **Bed**: glass with a magnetic sheet and a removable steel plate: smooth side
   for PETG, textured side for PLA.
