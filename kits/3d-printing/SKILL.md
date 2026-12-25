@@ -82,9 +82,9 @@ are disabled and unreliable; ignore them.
    matter most when this print uses a different nozzle than the last one: the
    idle nozzle's curly can drag the first layer off the bed.  When he says it's
    done, record `bed`.
-4. **Start** once the bed has held its target temperature for three minutes,
-   so the glass is heat-soaked.  Watch for a minute after starting: the used
-   nozzle should start heating.  Take a snapshot once the first layer is down
+4. **Start** right away: `START_PRINT` waits for the bed, then heat-soaks the
+   glass for `BED_SOAK` seconds (default 180) before heating the nozzle.  Watch
+   until the used nozzle starts heating, which comes after the soak.  Take a snapshot once the first layer is down
    and tell Jason how it looks.
 
 ## Slicing
