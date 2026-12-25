@@ -59,7 +59,9 @@ curl -s -X POST -H 'Content-Type: application/json' \
 - **`bed`**: `plate_side` (`smooth` or `textured`), and `ready_after_job`, the
   newest `job_id` from `/server/history/list?limit=1` at the moment Jason said
   the bed was cleared and wiped.  The bed is ready only while that is still the
-  newest job, so any print, from any computer, invalidates it.
+  newest job, so any print, from any computer, invalidates it.  Jason wipes the
+  plate whenever he removes a print, so "cleared" means ready, unless the last
+  print was months ago: the plate gathers dust and needs wiping again.
 
 Which nozzle printed last comes from the last job's `START_PRINT` line
 (`print_stats.filename`), not from the database.  The filament runout sensors
