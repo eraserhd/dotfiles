@@ -30,8 +30,12 @@ resolve; use the IP.
 - Upload: `curl -s -F 'file=@part.gcode' http://192.168.1.84/server/files/upload`
 - Start: `curl -s -X POST 'http://192.168.1.84/printer/print/start?filename=part.gcode'`
 - Look: `curl -s -o bed.jpg 'http://192.168.1.84/webcam/?action=snapshot'`, then
-  read the image.  The webcam hangs face down from the frame over the X axis,
-  so the picture is rotated 180°: picture left is +X, picture top is -Y.
+  read the image.  The webcam sits on an arm at the front right of the
+  printer, looking back and left and down at the bed, so picture top is
+  toward the back.  The whole plate is in frame only with the bed ejected
+  (Y 277), so check for a clear bed there; with the bed back, the plate's
+  right side leaves the frame, though parts mid-plate stay in view.  A lamp's
+  glare washes out the plate's front middle.
 
 The Pi is reachable as `ssh pi@192.168.1.84`.  Config lives in
 `~/printer_data/config`; `printer.cfg` and `crowsnest.conf` are kept in sync
