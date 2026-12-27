@@ -30,12 +30,20 @@ resolve; use the IP.
 - Upload: `curl -s -F 'file=@part.gcode' http://192.168.1.84/server/files/upload`
 - Start: `curl -s -X POST 'http://192.168.1.84/printer/print/start?filename=part.gcode'`
 - Look: `curl -s -o bed.jpg 'http://192.168.1.84/webcam/?action=snapshot'`, then
-  read the image.  The webcam sits on an arm at the front right of the
-  printer, looking back and left and down at the bed, so picture top is
-  toward the back.  The whole plate is in frame only with the bed ejected
-  (Y 277), so check for a clear bed there; with the bed back, the plate's
-  right side leaves the frame, though parts mid-plate stay in view.  A lamp's
-  glare washes out the plate's front middle.
+  read the image.  The plate's front edge, with the HICTOP logo, runs down
+  the left of the picture, and the head sits at the top.  The whole plate is
+  in frame only with the bed ejected (Y 277), so check for a clear bed there;
+  at low Y the bed slides right and part of the plate leaves the frame,
+  though parts mid-plate stay in view.  A lamp's glare washes out the plate's
+  middle.
+
+**Axes**: the bed moves in Y, the head in X and Z.  Y 277 brings the bed
+toward Jason ("ejected"), with the nozzle over the plate's back edge; low Y
+puts the nozzle near the front edge.  So a part pushed toward −Y heads for
+the front, and the bed moving toward +Y carries it toward Jason.
+
+To knock a finished part off the bed onto the floor, see
+[FLINGING.md](FLINGING.md).
 
 The Pi is reachable as `ssh pi@192.168.1.84`.  Config lives in
 `~/printer_data/config`; `printer.cfg` and `crowsnest.conf` are kept in sync
