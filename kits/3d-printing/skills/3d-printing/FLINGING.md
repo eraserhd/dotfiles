@@ -8,18 +8,8 @@ worked on 2026-12-27 with a 2×2 Gridfinity bin in PLA.
 
 - The print is `complete` and the bed is below 30 °C, so the part has let go
   of the textured plate.
-- Record it: the webcam serves MJPEG, and wall-clock timestamps keep the
-  video at real speed.  Stop it afterwards with `pkill -INT -f 'ffmpeg.*fling'`.
-
-  ```sh
-  ffmpeg -y -loglevel error -use_wallclock_as_timestamps 1 -f mjpeg \
-    -i 'http://192.168.1.84/webcam/?action=stream' -t 600 \
-    -c:v libx264 -pix_fmt yuv420p -preset veryfast -fps_mode vfr \
-    -movflags +frag_keyframe+empty_moov fling.mp4
-  ```
-
-  The fragmented MP4 only grows at keyframes, so give it 20 s or so before
-  deciding it isn't recording.
+- Record it (see Record in SKILL.md), and note the time you fire, to clip
+  around.
 - `G28` if the motors were turned off after the print.
 
 ## Push

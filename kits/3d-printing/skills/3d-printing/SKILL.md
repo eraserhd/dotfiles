@@ -36,6 +36,24 @@ resolve; use the IP.
   at low Y the bed slides right and part of the plate leaves the frame,
   though parts mid-plate stay in view.  A lamp's glare washes out the plate's
   middle.
+- Record: the webcam's MJPEG stream has no timestamps, so use the wall
+  clock, or ffmpeg assumes 25 fps and the video plays at the wrong speed:
+
+  ```sh
+  nix shell nixpkgs#ffmpeg -c ffmpeg -y -loglevel error \
+    -use_wallclock_as_timestamps 1 -f mjpeg \
+    -i 'http://192.168.1.84/webcam/?action=stream' -t 600 \
+    -c:v libx264 -pix_fmt yuv420p -preset veryfast -fps_mode vfr \
+    -movflags +frag_keyframe+empty_moov out.mp4
+  ```
+
+  Run it in the background and stop it with `pkill -INT -f 'ffmpeg.*out.mp4'`;
+  the fragmented MP4 stays playable however it ends, but only grows at
+  keyframes, so give it 20 s before deciding it isn't recording.  Newer
+  ffmpeg rejects `-vsync`; `-fps_mode` replaced it.  To send a clip, note the
+  wall-clock time of the event and cut around it with `-ss` (the offset is
+  the duration minus the seconds between the event and stopping).  The
+  camera's frame rate is low, so fast motion spans a frame or two.
 
 **Axes**: the bed moves in Y, the head in X and Z.  Y 277 brings the bed
 toward Jason ("ejected"), with the nozzle over the plate's back edge; low Y
