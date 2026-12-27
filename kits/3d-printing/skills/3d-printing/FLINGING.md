@@ -47,6 +47,14 @@ SET_VELOCITY_LIMIT VELOCITY=300 ACCEL=1600
 High acceleration for the whole move fails: the launch shoves the part back
 onto the plate, and the stop only returns it to where it was.
 
+Note the time just before sending the launch; the bed moves about 1.5 s
+later, so cut the clip from 3 s before the noted time.
+
+Small parts can fail.  A 53 × 7 × 13 mm wedge (2.7 g) standing upright
+tipped forward at the stop and stayed on the plate.  Pushed again lying
+down, to the head's limit at Y −2, it slid a little further but still
+stayed, hanging over the edge.
+
 ## After
 
 Restore the acceleration limit (1600) if the macro didn't, `G28 X Y` in case
