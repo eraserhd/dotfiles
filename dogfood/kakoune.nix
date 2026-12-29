@@ -1,6 +1,6 @@
 {
-  owner = "eraserhd";
+  owner = "mawww";
   repo = "kakoune";
-  rev = "529e696bfb30c385df748b42dd48e4942faf1023";
-  hash = "sha256-2mEZHBe7y0sHeml/JMeuGljsyncVfoShQrOc51ZnReQ=";
+  rev = "d5a50e705b5586a54cc05aea2fe9e073b00406e5";
+  hash = "sha256-LqC1zBeS6DfThG4ZN22A0knPHAUp/X716ShZDhdE6cA=";
 }
