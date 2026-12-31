@@ -19,6 +19,9 @@ of <repo> to reuse it instead of starting a new worktree unless I am afk.
 browser or editor.  URL may be fully qualified, an absolute path, or path
 relative to $D.  Choose $D to make links in the content resolve.
 
+`9 plumb` opens local files in my editor, even `file://` URLs.  To view a
+local file in my browser, `open -na Firefox --args --new-window file:///PATH`.
+
 `cd $D; 9 plumb -i` reads stdin into a Kakoune scratch buffer.  It is my
 preferred method of reviewing diffs.
 
